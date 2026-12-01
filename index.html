@@ -804,6 +804,12 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
       <span id="last-updated-text">Loading data…</span>
     </div>
 
+    <!-- Data integrity warning: only shown when a reading was excluded as implausible -->
+    <div id="data-anomaly-banner" style="display:none;align-items:center;gap:8px;font-size:0.74rem;color:#ef4444;margin-bottom:0.85rem;font-family:var(--mono);background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:6px;padding:6px 10px;">
+      <span style="font-size:0.9rem;">⚠</span>
+      <span id="data-anomaly-text"></span>
+    </div>
+
     <!-- KPI Cards -->
     <div class="kpi-group">
       <div class="kpi-cell">
@@ -876,7 +882,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
     <!-- 6-Month Program Tracker -->
     <div class="card" style="margin-bottom:1.25rem">
       <div class="section-hd" style="margin-bottom:0.875rem">
-        <span class="section-label">6-Month Program · Apr–Oct 2026</span>
+        <span class="section-label">Program Tracker · Apr–Dec 2026</span>
         <span style="font-size:0.68rem;color:var(--muted);font-family:var(--mono)">Target: 2,200 kWh / month</span>
       </div>
       <div id="program-months" class="program-grid"></div>
@@ -1687,6 +1693,12 @@ const BILLING_DAYS = Math.round((BILLING_END - BILLING_START) / 86400000) + 1;
 const TARGET_BILL  = 40000;
 const TARGET_KWH   = 2200;
 const WEEKLY_TARGET = 550;
+// Sanity cap for a single day's CONSUMED KWH reading. A missed reading one
+// day can make the Sheet's CONSUMED formula fall back to the raw cumulative
+// meter reading for the next day instead of the real day-over-day delta —
+// one real day can't plausibly use an entire month's target, so anything
+// above this is treated as a bad Sheet cell, not real consumption.
+const MAX_PLAUSIBLE_DAILY_KWH = TARGET_KWH;
 
 // Manual override: APR–MAY 2026 billing cycle is a closed/historical cycle.
 // Force its total to the verified meter-read figure (2,543 kWh) instead of
@@ -1818,6 +1830,8 @@ const PROGRAM_MONTHS = [
   { label: 'JUL–AUG', start: new Date(2026, 6, 21), end: new Date(2026, 7, 20), historicalKwh: null },
   { label: 'AUG–SEP', start: new Date(2026, 7, 21), end: new Date(2026, 8, 20), historicalKwh: null },
   { label: 'SEP–OCT', start: new Date(2026, 8, 21), end: new Date(2026, 9, 20), historicalKwh: null },
+  { label: 'OCT–NOV', start: new Date(2026, 9, 21), end: new Date(2026, 10, 20), historicalKwh: 1562 },
+  { label: 'NOV–DEC', start: new Date(2026, 10, 21), end: new Date(2026, 11, 20), historicalKwh: null },
 ];
 
 function renderProgramTracker(rows) {
@@ -2202,6 +2216,22 @@ function setStatus(ok, msg) {
   }
 }
 
+// Shows a warning banner on the Dashboard tab when one or more daily
+// readings were excluded as implausible, so whoever maintains the Sheet
+// knows exactly which date to go fix instead of the bad value silently
+// vanishing into every chart (kWh Chart, Weekly/Monthly Report, etc).
+function renderDataAnomalyBanner(anomalies) {
+  const el = document.getElementById('data-anomaly-banner');
+  const textEl = document.getElementById('data-anomaly-text');
+  if (!el || !textEl) return;
+  if (!anomalies.length) { el.style.display = 'none'; return; }
+  const list = anomalies.map(a =>
+    `${parseDate(a.date).toLocaleDateString('en-PH', { month:'short', day:'numeric' })} (${fmt(a.kwh,0)} kWh)`
+  ).join(', ');
+  textEl.textContent = `${anomalies.length} reading${anomalies.length > 1 ? 's' : ''} excluded as implausible — fix the Sheet for: ${list}`;
+  el.style.display = 'flex';
+}
+
 function parseCSV(text) {
   return text.trim().split('\n').map(r => {
     const cells = []; let cur = '', inQ = false;
@@ -2273,12 +2303,20 @@ async function loadFromSheet() {
     const iKwh   = headers.findIndex(h => h.includes('CONSUMED'));
     const iStaff = 7;
     const parsed = [];
+    const anomalies = [];
     for (let i = headerIdx + 2; i < rows.length; i++) {
       const r = rows[i];
       const rawDate = r[iDate] || '';
       const rawKwh  = r[iKwh]  || '';
       const kwhVal  = parseFloat(rawKwh.replace(/[^0-9.]/g,''));
       if (!rawDate.trim() || isNaN(kwhVal) || kwhVal === 0) continue;
+      // Exclude (but don't crash on) a single implausible day — e.g. the
+      // CONSUMED formula falling back to the raw meter reading after a
+      // missed reading the day before. See MAX_PLAUSIBLE_DAILY_KWH above.
+      if (kwhVal > MAX_PLAUSIBLE_DAILY_KWH) {
+        anomalies.push({ date: parseSheetDate(rawDate), kwh: kwhVal });
+        continue;
+      }
       parsed.push({
         day:     (r[iDay] || '').replace(/^(\w+).*/, '$1'),
         date:    parseSheetDate(rawDate),
@@ -2290,6 +2328,7 @@ async function loadFromSheet() {
     }
     if (!parsed.length) throw new Error('No data rows found');
     DATA = parsed;
+    renderDataAnomalyBanner(anomalies);
     setStatus(true, `Live · ${parsed.length} rows · ${new Date().toLocaleTimeString('en-PH')}`);
     render();
     if (document.getElementById('tab-weekly')?.classList.contains('active')) renderWeeklyReport();
