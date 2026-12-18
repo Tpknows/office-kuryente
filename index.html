@@ -268,7 +268,7 @@ header {
 
 /* ── 6-MONTH TRACKER ── */
 .program-grid {
-  display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(130px, 1fr); gap: 1px; overflow-x: auto;
   background: var(--border); border: 1px solid var(--border);
   border-radius: 10px; overflow: hidden;
 }
@@ -662,7 +662,6 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   .exec-metrics { grid-template-columns: repeat(2, 1fr); }
   .wk-kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .wk-two { grid-template-columns: 1fr; }
-  .program-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
 /* ══════════════════ RESPONSIVE: MOBILE / TABLET PORTRAIT ══════════════════ */
@@ -687,7 +686,6 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   .kpi-cell:last-child, .kpi-cell:nth-last-child(2):nth-child(odd) { border-bottom: none; }
   .weather-grid { grid-template-columns: 1fr; }
   .champ-grid { grid-template-columns: 1fr; }
-  .program-grid { grid-template-columns: repeat(3,1fr); }
   .obj-grid { grid-template-columns: 1fr; }
   .routine-grid { grid-template-columns: 1fr !important; }
   .measure-grid { grid-template-columns: 1fr; }
@@ -735,7 +733,6 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   .exec-metric-val { font-size: 1.3rem; }
   .wk-kpi-grid { grid-template-columns: 1fr 1fr; }
   .kpi-group { grid-template-columns: 1fr 1fr; }
-  .program-grid { grid-template-columns: repeat(2, 1fr); }
   .activities-gallery { grid-template-columns: 1fr 1fr; }
   .team-stat { flex: 1 1 100%; }
   .header-brand { font-size: 0.85rem; }
@@ -882,7 +879,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
     <!-- 6-Month Program Tracker -->
     <div class="card" style="margin-bottom:1.25rem">
       <div class="section-hd" style="margin-bottom:0.875rem">
-        <span class="section-label">Program Tracker · Apr–Dec 2026</span>
+        <span class="section-label" id="program-range-label">Program Tracker</span>
         <span style="font-size:0.68rem;color:var(--muted);font-family:var(--mono)">Target: 2,200 kWh / month</span>
       </div>
       <div id="program-months" class="program-grid"></div>
@@ -1823,21 +1820,30 @@ function compute() {
            weekKwh, weekRem, weekNeed, weekPct, mon, fri, daysElapsed: daysElapsedData };
 }
 
-const PROGRAM_MONTHS = [
-  { label: 'APR–MAY', start: new Date(2026, 3, 21), end: new Date(2026, 4, 20), historicalKwh: 2543 },
-  { label: 'MAY–JUN', start: new Date(2026, 4, 21), end: new Date(2026, 5, 20), historicalKwh: null },
-  { label: 'JUN–JUL', start: new Date(2026, 5, 21), end: new Date(2026, 6, 20), historicalKwh: null },
-  { label: 'JUL–AUG', start: new Date(2026, 6, 21), end: new Date(2026, 7, 20), historicalKwh: null },
-  { label: 'AUG–SEP', start: new Date(2026, 7, 21), end: new Date(2026, 8, 20), historicalKwh: null },
-  { label: 'SEP–OCT', start: new Date(2026, 8, 21), end: new Date(2026, 9, 20), historicalKwh: null },
-  { label: 'OCT–NOV', start: new Date(2026, 9, 21), end: new Date(2026, 10, 20), historicalKwh: 1562 },
-  { label: 'NOV–DEC', start: new Date(2026, 10, 21), end: new Date(2026, 11, 20), historicalKwh: null },
-];
+// Every billing cycle (21st to 20th) from the program start up to the
+// cycle that contains today, so new months show up without a code change.
+// historicalKwh is only a fallback if the OFFICIAL RESULT sheet can't load.
+const PROGRAM_START = new Date(2026, 3, 21);
+const PROGRAM_FALLBACK_KWH = { '2026-04-21': 2543, '2026-10-21': 1562 };
+const PROGRAM_MONTHS = (() => {
+  const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const today = new Date(); today.setHours(0,0,0,0);
+  const out = [];
+  for (let d = new Date(PROGRAM_START); d <= today; d = new Date(d.getFullYear(), d.getMonth() + 1, 21)) {
+    const end = new Date(d.getFullYear(), d.getMonth() + 1, 20);
+    out.push({ label: MON[d.getMonth()] + '–' + MON[end.getMonth()], start: d, end,
+               historicalKwh: PROGRAM_FALLBACK_KWH[moKey(d)] ?? null });
+  }
+  return out;
+})();
 
 function renderProgramTracker(rows) {
   const today = new Date(); today.setHours(0,0,0,0);
   const container = document.getElementById('program-months');
   if (!container) return;
+  const first = PROGRAM_MONTHS[0], last = PROGRAM_MONTHS[PROGRAM_MONTHS.length - 1];
+  const rangeEl = document.getElementById('program-range-label');
+  if (rangeEl) rangeEl.textContent = `Program Tracker · ${first.start.toLocaleDateString('en-US',{month:'short',year:'numeric'})} – ${last.end.toLocaleDateString('en-US',{month:'short',year:'numeric'})}`;
   container.innerHTML = PROGRAM_MONTHS.map(pm => {
     const isActive = today >= pm.start && today <= pm.end;
     const isPast   = today > pm.end;
@@ -1884,6 +1890,7 @@ function renderProgramTracker(rows) {
         ${appSubLabel}
       </div>`;
   }).join('');
+  container.scrollLeft = container.scrollWidth; // newest cycle in view
 }
 
 let filterDays = 0;
@@ -2047,7 +2054,10 @@ function renderCharts(rows) {
   PROGRAM_MONTHS.forEach(pm => {
     periodLabels.push(pm.label);
     periodTarget.push(TARGET_KWH);
-    if (pm.historicalKwh !== null) {
+    const official = MO_OFFICIAL_LIVE[moKey(pm.start)] || MO_OFFICIAL_RESULTS[moKey(pm.start)];
+    if (official) {
+      periodActual.push(official.actualKwh);
+    } else if (pm.historicalKwh !== null) {
       periodActual.push(pm.historicalKwh);
     } else {
       const total = chartAllRows.filter(r => r.dateObj >= pm.start && r.dateObj <= pm.end).reduce((s,r) => s+r.kwh, 0);
@@ -2801,6 +2811,7 @@ async function loadOfficialResults() {
     // Official kWh is the new primary figure for the 6-Month Program tracker
     // on the Dashboard tab, so re-render it once official data arrives.
     if (window._allRows) renderProgramTracker(window._allRows);
+    if (window._rows) renderCharts(window._rows);
   }
 }
 
