@@ -1556,6 +1556,25 @@ const msalConfig = {
 };
 const msalInstance = new msal.PublicClientApplication(msalConfig);
 
+// Every Apps Script call carries the signed-in user's Microsoft ID token as ?idt=
+// (Apps Script cannot read headers). The script checks it in requireEasyPc_().
+async function easyPcIdToken_() {
+  const account = msalInstance.getAllAccounts()[0];
+  if (!account) throw new Error('Not signed in');
+  const req = { scopes: ['openid', 'profile'], account };
+  let r = await msalInstance.acquireTokenSilent(req);
+  if (!r.idTokenClaims || r.idTokenClaims.exp * 1000 < Date.now() + 5 * 60 * 1000) r = await msalInstance.acquireTokenSilent({ ...req, forceRefresh: true });
+  return r.idToken;
+}
+const APPS_SCRIPT_PREFIX_ = 'https://script.google.com/macros/s/';
+const rawFetch_ = window.fetch.bind(window);
+window.fetch = async (input, init) => {
+  if (typeof input === 'string' && input.startsWith(APPS_SCRIPT_PREFIX_)) {
+    try { input += (input.includes('?') ? '&' : '?') + 'idt=' + encodeURIComponent(await easyPcIdToken_()); } catch (e) {}
+  }
+  return rawFetch_(input, init);
+};
+
 async function initAuth() {
   await msalInstance.initialize();
   try {
@@ -1607,6 +1626,8 @@ function onSignedIn(account) {
   loadFromSheet();
   loadOfficialResults();
   logVisit(account);
+  setInterval(loadFromSheet, 5 * 60 * 1000); // auto-refresh meter readings every 5 mins, signed-in only
+  setInterval(loadOfficialResults, 5 * 60 * 1000); // auto-refresh official bill results every 5 mins
 }
 
 initAuth();
@@ -1676,8 +1697,6 @@ function updateEnergyImpact(temp) {
 
 loadWeather();
 setInterval(loadWeather, 30 * 60 * 1000); // auto-refresh weather every 30 mins; location fixed to Mandaluyong above
-setInterval(loadFromSheet, 5 * 60 * 1000); // auto-refresh meter reading data every 5 mins
-setInterval(loadOfficialResults, 5 * 60 * 1000); // auto-refresh official bill results every 5 mins
 
 // ── Constants ──
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxF8fpxg0PAgLAQGSNazTrwvfmikg7j5KlzndjGgZbnPYkGnCkpfxPGhHBKbjklaIXNIQ/exec';
