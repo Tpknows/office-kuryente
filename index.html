@@ -268,13 +268,14 @@ header {
 
 /* ── 6-MONTH TRACKER ── */
 .program-grid {
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(130px, 1fr); gap: 1px; overflow-x: auto;
-  background: var(--border); border: 1px solid var(--border);
-  border-radius: 10px; overflow: hidden;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px;
+  border-radius: 10px; overflow: hidden; padding: 1px;
 }
 .month-cell {
   background: var(--surface); padding: 1rem 0.75rem; text-align: center; transition: background 0.15s;
+  box-shadow: 0 0 0 1px var(--border);
 }
+.program-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .month-cell.active-month {
   background: var(--surface2); border-inline: none;
   outline: 2px solid var(--border2); outline-offset: -1px;
@@ -686,6 +687,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   .kpi-cell:last-child, .kpi-cell:nth-last-child(2):nth-child(odd) { border-bottom: none; }
   .weather-grid { grid-template-columns: 1fr; }
   .champ-grid { grid-template-columns: 1fr; }
+  .program-grid { grid-template-columns: repeat(3, 1fr); }
   .obj-grid { grid-template-columns: 1fr; }
   .routine-grid { grid-template-columns: 1fr !important; }
   .measure-grid { grid-template-columns: 1fr; }
@@ -733,6 +735,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   .exec-metric-val { font-size: 1.3rem; }
   .wk-kpi-grid { grid-template-columns: 1fr 1fr; }
   .kpi-group { grid-template-columns: 1fr 1fr; }
+  .program-grid { grid-template-columns: repeat(2, 1fr); }
   .activities-gallery { grid-template-columns: 1fr 1fr; }
   .team-stat { flex: 1 1 100%; }
   .header-brand { font-size: 0.85rem; }
@@ -880,7 +883,11 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
     <div class="card" style="margin-bottom:1.25rem">
       <div class="section-hd" style="margin-bottom:0.875rem">
         <span class="section-label" id="program-range-label">Program Tracker</span>
-        <span style="font-size:0.68rem;color:var(--muted);font-family:var(--mono)">Target: 2,200 kWh / month</span>
+        <div class="program-controls">
+          <span style="font-size:0.68rem;color:var(--muted);font-family:var(--mono)">Target: 2,200 kWh / month</span>
+          <select id="program-year" class="filter-btn" onchange="programYear=+this.value; renderProgramTracker(window._allRows||[])" aria-label="Program year"></select>
+          <button id="program-toggle" class="filter-btn" onclick="programShowAll=!programShowAll; renderProgramTracker(window._allRows||[])">See all</button>
+        </div>
       </div>
       <div id="program-months" class="program-grid"></div>
     </div>
@@ -1837,14 +1844,35 @@ const PROGRAM_MONTHS = (() => {
   return out;
 })();
 
+// A cycle belongs to the year its bill comes out (end date): DEC–JAN counts
+// toward the next year. Default view: latest 6 cycles, even across a year
+// change; "See all" lists one year at a time with a year picker.
+const PROGRAM_VISIBLE = 6;
+let programYear = PROGRAM_MONTHS[PROGRAM_MONTHS.length - 1].end.getFullYear();
+let programShowAll = false;
+
 function renderProgramTracker(rows) {
   const today = new Date(); today.setHours(0,0,0,0);
   const container = document.getElementById('program-months');
   if (!container) return;
-  const first = PROGRAM_MONTHS[0], last = PROGRAM_MONTHS[PROGRAM_MONTHS.length - 1];
+  const years = [...new Set(PROGRAM_MONTHS.map(pm => pm.end.getFullYear()))];
+  const yearSel = document.getElementById('program-year');
+  if (yearSel) {
+    yearSel.innerHTML = years.map(y => `<option value="${y}"${y === programYear ? ' selected' : ''}>${y}</option>`).join('');
+    yearSel.style.display = programShowAll && years.length > 1 ? '' : 'none';
+  }
+  const yearMonths = PROGRAM_MONTHS.filter(pm => pm.end.getFullYear() === programYear);
+  const shown = programShowAll ? yearMonths : PROGRAM_MONTHS.slice(-PROGRAM_VISIBLE);
+  const toggle = document.getElementById('program-toggle');
+  if (toggle) {
+    toggle.style.display = PROGRAM_MONTHS.length > PROGRAM_VISIBLE || years.length > 1 ? '' : 'none';
+    toggle.textContent = programShowAll ? 'Show latest ' + PROGRAM_VISIBLE : 'See all';
+    toggle.classList.toggle('active', programShowAll);
+  }
+  const first = shown[0], last = shown[shown.length - 1];
   const rangeEl = document.getElementById('program-range-label');
-  if (rangeEl) rangeEl.textContent = `Program Tracker · ${first.start.toLocaleDateString('en-US',{month:'short',year:'numeric'})} – ${last.end.toLocaleDateString('en-US',{month:'short',year:'numeric'})}`;
-  container.innerHTML = PROGRAM_MONTHS.map(pm => {
+  if (rangeEl && first) rangeEl.textContent = `Program Tracker · ${first.start.toLocaleDateString('en-US',{month:'short',year:'numeric'})} – ${last.end.toLocaleDateString('en-US',{month:'short',year:'numeric'})}`;
+  container.innerHTML = shown.map(pm => {
     const isActive = today >= pm.start && today <= pm.end;
     const isPast   = today > pm.end;
     const isFuture = today < pm.start;
@@ -1890,7 +1918,6 @@ function renderProgramTracker(rows) {
         ${appSubLabel}
       </div>`;
   }).join('');
-  container.scrollLeft = container.scrollWidth; // newest cycle in view
 }
 
 let filterDays = 0;
