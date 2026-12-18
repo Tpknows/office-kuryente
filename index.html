@@ -4,39 +4,46 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EasyPC Energy Monitor</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script src="https://alcdn.msauth.net/browser/2.35.0/js/msal-browser.min.js"></script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+button, input, select, textarea { font-family: inherit; }
+:focus-visible { outline: 3px solid #62B134; outline-offset: 2px; }
 
 :root {
-  --bg: #FAFAFA;
+  --bg: #F4F5F2;
   --surface: #FFFFFF;
-  --surface2: #F8F9FA;
-  --text: #111111;
-  --muted: #6B7280;
-  --border: #E5E7EB;
-  --border2: #D1D5DB;
-  --font: 'Inter', sans-serif;
-  --mono: 'JetBrains Mono', monospace;
-  --status-safe: #22C55E;
-  --status-monitor: #F59E0B;
-  --status-near: #FB923C;
-  --status-over: #EF4444;
-  --status-safe-bg: rgba(34,197,94,0.08);
-  --status-monitor-bg: rgba(245,158,11,0.10);
-  --status-near-bg: rgba(251,146,60,0.08);
-  --status-over-bg: rgba(239,68,68,0.08);
+  --surface2: #F7F8F5;
+  --text: #0b0b0b;
+  --muted: #5B6157;
+  --border: #E3E5DF;
+  --border2: #C9CDC4;
+  --green: #62B134;
+  --green-ink: #3E7D1C;
+  --amber-ink: #B45309;
+  --font: 'Open Sans', Arial, sans-serif;
+  --mono: var(--font);
+  --status-safe: #62B134;
+  --status-monitor: #62B134;
+  --status-near: #D97706;
+  --status-over: var(--text);
+  --status-safe-bg: rgba(98,177,52,0.12);
+  --status-monitor-bg: rgba(98,177,52,0.12);
+  --status-near-bg: rgba(217,119,6,0.10);
+  --status-over-bg: rgba(127,127,127,0.14);
 }
 .dark {
-  --bg: #0F1115;
-  --surface: #171923;
-  --surface2: #1F2430;
-  --text: #F3F4F6;
-  --muted: #9CA3AF;
-  --border: #2A2D34;
-  --border2: #3A3F4B;
+  --bg: #0b0b0b;
+  --surface: #161716;
+  --surface2: #1E201D;
+  --text: #F3F4F1;
+  --muted: #A3A89E;
+  --border: #2A2C29;
+  --border2: #3A3D38;
+  --green-ink: #7DCB52;
+  --amber-ink: #F0A43A;
 }
 html { transition: background 0.25s ease; overflow-x: hidden; }
 body {
@@ -47,6 +54,7 @@ body {
   line-height: 1.6;
   transition: background 0.25s ease, color 0.25s ease;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
   overflow-x: hidden;
 }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
@@ -61,10 +69,10 @@ header {
 .header-left { display: flex; align-items: center; gap: 12px; }
 .logo-mark {
   width: 32px; height: 32px; border-radius: 8px;
-  background: var(--text);
+  background: #62B134;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.logo-mark svg { width: 16px; height: 16px; fill: var(--bg); }
+.logo-mark svg { width: 16px; height: 16px; fill: #fff; }
 .header-brand { display: block; font-size: 0.9rem; font-weight: 600; letter-spacing: -0.01em; }
 .header-sep { color: var(--border2); margin: 0 2px; font-weight: 300; }
 .header-loc { display: block; font-size: 0.82rem; color: var(--muted); font-weight: 400; margin-top: 3px; }
@@ -103,10 +111,10 @@ header {
 .btn:hover { border-color: var(--border2); color: var(--text); }
 .btn-primary { background: var(--text); border-color: var(--text); color: var(--bg); }
 .btn-primary:hover { opacity: 0.88; color: var(--bg); }
-#fetch-status { font-size: 0.72rem; font-family: var(--mono); color: var(--muted); }
+#fetch-status { font-size:0.75rem; font-family: var(--mono); color: var(--muted); }
 
 /* ── TAB NAV ── */
-.tab-nav {
+.tab-nav { overflow-x: auto; scrollbar-width: none;
   display: flex; gap: 0;
   border-bottom: 1px solid var(--border);
   margin-bottom: 1.75rem;
@@ -118,7 +126,9 @@ header {
   transition: all 0.15s; letter-spacing: -0.01em;
 }
 .tab-btn:hover:not(.active) { color: var(--text); }
-.tab-btn.active { color: var(--text); border-bottom-color: var(--text); }
+.tab-btn.active { color: var(--text); border-bottom-color: #62B134; font-weight: 700; }
+.tab-btn { white-space: nowrap; }
+.dark .cycle-hero { border: 1px solid var(--border2); }
 .tab-panel { display: none; }
 .tab-panel.active { display: block; }
 
@@ -133,13 +143,13 @@ header {
 }
 .card-label {
   font-size: 0.7rem; color: var(--muted); font-family: var(--mono);
-  text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.5rem; font-weight: 500;
+  text-transform: none; letter-spacing: 0; margin-bottom: 0.5rem; font-weight: 500;
 }
 .card-value {
   font-size: 1.7rem; font-weight: 600; font-family: var(--mono);
   letter-spacing: -0.04em; color: var(--text);
 }
-.card-sub { font-size: 0.72rem; color: var(--muted); margin-top: 5px; font-family: var(--mono); }
+.card-sub { font-size:0.75rem; color: var(--muted); margin-top: 5px; font-family: var(--mono); }
 
 /* KPI group */
 .kpi-group {
@@ -152,8 +162,8 @@ header {
 }
 .kpi-cell:last-child { border-right: none; }
 .kpi-label {
-  font-size: 0.68rem; color: var(--muted); font-family: var(--mono);
-  text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.4rem; font-weight: 500;
+  font-size:0.75rem; color: var(--muted); font-family: var(--mono);
+  text-transform: none; letter-spacing: 0; margin-bottom: 0.4rem; font-weight: 500;
 }
 .kpi-value {
   font-size: 1.65rem; font-weight: 600; font-family: var(--mono);
@@ -164,8 +174,8 @@ header {
 /* ── WEATHER WIDGET ── */
 .weather-section { margin-bottom: 1.25rem; }
 .weather-section-label {
-  font-size: 0.68rem; font-weight: 600; color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.1em; font-family: var(--mono);
+  font-size:0.75rem; font-weight: 600; color: var(--muted);
+  text-transform: none; letter-spacing: 0; font-family: var(--mono);
   margin-bottom: 0.75rem;
 }
 .weather-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
@@ -177,7 +187,7 @@ header {
   display: flex; align-items: flex-start; justify-content: space-between;
   margin-bottom: 1rem;
 }
-.weather-loc { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); }
+.weather-loc { font-size:0.75rem; color: var(--muted); font-family: var(--mono); }
 .weather-temp {
   font-size: 2.5rem; font-weight: 700; font-family: var(--mono);
   letter-spacing: -0.05em; color: var(--text); line-height: 1;
@@ -190,7 +200,7 @@ header {
   padding-top: 1rem; border-top: 1px solid var(--border);
 }
 .weather-meta-item { }
-.weather-meta-label { font-size: 0.65rem; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.07em; }
+.weather-meta-label { font-size:0.75rem; color: var(--muted); font-family: var(--mono); text-transform: none; letter-spacing: 0; }
 .weather-meta-val { font-size: 0.88rem; font-weight: 600; font-family: var(--mono); color: var(--text); margin-top: 2px; }
 
 .impact-card {
@@ -198,31 +208,41 @@ header {
   border-radius: 12px; padding: 1.25rem 1.5rem;
 }
 .impact-eyebrow {
-  font-size: 0.65rem; font-family: var(--mono); color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.75rem;
+  font-size:0.75rem; font-family: var(--mono); color: var(--muted);
+  text-transform: none; letter-spacing: 0; margin-bottom: 0.75rem;
 }
 .impact-demand-badge {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 10px; border-radius: 6px;
-  font-size: 0.72rem; font-weight: 700; font-family: var(--mono);
-  text-transform: uppercase; letter-spacing: 0.05em;
+  font-size:0.75rem; font-weight: 700; font-family: var(--mono);
+  text-transform: none; letter-spacing: 0;
   margin-bottom: 0.75rem;
 }
-.impact-demand-badge.low { background: rgba(34,197,94,0.1); color: #22C55E; }
-.impact-demand-badge.moderate { background: rgba(245,158,11,0.1); color: #F59E0B; }
-.impact-demand-badge.high { background: rgba(239,68,68,0.1); color: #EF4444; }
+.impact-demand-badge.low { background: rgba(98,177,52,0.12); color: var(--green-ink); }
+.impact-demand-badge.moderate { background: rgba(217,119,6,0.10); color: var(--amber-ink); }
+.impact-demand-badge.high { background: rgba(127,127,127,0.14); color: var(--text); }
 .impact-desc { font-size: 0.8rem; color: var(--muted); margin-bottom: 1rem; line-height: 1.55; }
 .impact-recs-label {
-  font-size: 0.65rem; font-family: var(--mono); color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem;
+  font-size:0.75rem; font-family: var(--mono); color: var(--muted);
+  text-transform: none; letter-spacing: 0; margin-bottom: 0.5rem;
 }
 .impact-recs { list-style: none; padding: 0; }
+.weather-line { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:0.85rem 1.25rem; margin-bottom:1.25rem; }
+.weather-line .weather-icon { font-size:1.4rem; }
+.weather-line .weather-temp { font-size:1.35rem; font-weight:800; letter-spacing:0; }
+.weather-line .weather-condition { margin:0; }
+.weather-line .impact-demand-badge { margin:0; }
+.weather-details { margin-left:auto; }
+.weather-details summary { cursor:pointer; font-weight:600; color:var(--green-ink); font-size:0.85rem; }
+.weather-details[open] { flex-basis:100%; margin-left:0; }
+.weather-details .weather-meta { grid-template-columns:repeat(4,1fr); }
+@media (max-width:600px) { .weather-details .weather-meta { grid-template-columns:1fr 1fr; } }
 .impact-recs li {
   font-size: 0.78rem; color: var(--text); padding: 6px 0;
   border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: flex-start;
 }
 .impact-recs li:last-child { border-bottom: none; }
-.impact-recs li::before { content: '→'; color: var(--muted); flex-shrink: 0; margin-top: 1px; font-family: var(--mono); font-size: 0.72rem; }
+.impact-recs li::before { content: '→'; color: var(--muted); flex-shrink: 0; margin-top: 1px; font-family: var(--mono); font-size:0.75rem; }
 
 /* ── SECTION HEADERS ── */
 .section-hd {
@@ -230,15 +250,15 @@ header {
   margin-bottom: 0.75rem;
 }
 .section-label {
-  font-size: 0.68rem; font-weight: 600; color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.1em; font-family: var(--mono);
+  font-size:0.75rem; font-weight: 600; color: var(--muted);
+  text-transform: none; letter-spacing: 0; font-family: var(--mono);
 }
 
 /* ── PROGRESS ── */
 .progress-wrap { margin-top: 10px; }
 .progress-label {
   display: flex; justify-content: space-between;
-  font-size: 0.68rem; color: var(--muted); font-family: var(--mono); margin-bottom: 5px;
+  font-size:0.75rem; color: var(--muted); font-family: var(--mono); margin-bottom: 5px;
 }
 .progress-bar {
   height: 4px; background: var(--surface2); border-radius: 999px; overflow: hidden;
@@ -250,9 +270,9 @@ header {
 /* ── STATUS PILLS ── */
 .status-pill {
   display: inline-flex; align-items: center; gap: 4px;
-  font-size: 0.65rem; font-family: var(--mono); font-weight: 600;
+  font-size:0.75rem; font-family: var(--mono); font-weight: 600;
   padding: 2px 8px; border-radius: 999px;
-  text-transform: uppercase; letter-spacing: 0.05em;
+  text-transform: none; letter-spacing: 0;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 .status-pill .dot { width: 5px; height: 5px; border-radius: 50%; }
@@ -263,10 +283,22 @@ header {
   border-radius: 12px; padding: 1.25rem 1.5rem;
 }
 .chart-title { font-size: 0.78rem; font-weight: 600; margin-bottom: 0.25rem; color: var(--text); letter-spacing: -0.01em; }
-.chart-sub { font-size: 0.68rem; color: var(--muted); font-family: var(--mono); margin-bottom: 1rem; }
+.chart-sub { font-size:0.75rem; color: var(--muted); font-family: var(--mono); margin-bottom: 1rem; }
 .chart-wrap { position: relative; height: 200px; }
 
 /* ── 6-MONTH TRACKER ── */
+.cycle-hero { background:#0b0b0b; color:#fff; border-radius:14px; padding:1.5rem 1.75rem; margin-bottom:1.25rem; display:grid; grid-template-columns:auto 1fr; gap:1.75rem; align-items:end; }
+.cycle-hero-k { color:#A3A89E; font-size:0.8rem; font-weight:600; }
+.cycle-hero-v { font-size:clamp(3rem,8vw,5.25rem); font-weight:800; letter-spacing:-0.04em; line-height:0.95; font-variant-numeric:tabular-nums; }
+.cycle-hero-v small { font-size:1.15rem; letter-spacing:0; color:#A3A89E; margin-left:0.35rem; font-weight:600; }
+.cycle-hero p { color:#C9CCC5; font-size:0.95rem; line-height:1.5; max-width:440px; }
+.cycle-hero p b { color:#62B134; }
+.program-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:0.75rem; color:var(--muted); margin-bottom:0.5rem; }
+.program-legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+.program-legend i.proj { border:2px dashed #62B134; }
+.program-chart-wrap { overflow-x:auto; }
+.program-chart-wrap svg { display:block; width:100%; min-width:560px; height:auto; }
+@media (max-width:600px) { .cycle-hero { grid-template-columns:1fr; gap:0.75rem; padding:1.25rem; } }
 .program-grid {
   display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px;
   border-radius: 10px; overflow: hidden; padding: 1px;
@@ -283,17 +315,17 @@ header {
 .month-cell.done-month { background: var(--surface2); }
 .month-cell.future-month { opacity: 0.55; }
 .month-name {
-  font-size: 0.68rem; font-weight: 600; font-family: var(--mono);
-  margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text);
+  font-size:0.75rem; font-weight: 600; font-family: var(--mono);
+  margin-bottom: 0.5rem; text-transform: none; letter-spacing: 0; color: var(--text);
 }
 .month-kwh {
   font-size: 1rem; font-weight: 600; font-family: var(--mono);
   margin-bottom: 0.15rem; color: var(--text); letter-spacing: -0.03em;
 }
-.month-pct-label { font-size: 0.62rem; color: var(--muted); font-family: var(--mono); margin-bottom: 0.5rem; }
+.month-pct-label { font-size:0.75rem; color: var(--muted); font-family: var(--mono); margin-bottom: 0.5rem; }
 .month-bar-wrap { height: 3px; background: var(--surface2); border-radius: 999px; overflow: hidden; margin-bottom: 0.4rem; }
 .month-bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
-.month-status { font-size: 0.6rem; font-family: var(--mono); color: var(--muted); }
+.month-status { font-size:0.75rem; font-family: var(--mono); color: var(--muted); }
 
 /* ── WEEKLY TRACKER ── */
 .weekly-card {
@@ -304,11 +336,11 @@ header {
 .weekly-title { font-size: 0.82rem; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
 .weekly-sub { font-size: 0.7rem; color: var(--muted); font-family: var(--mono); margin-bottom: 1rem; }
 .weekly-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 0.875rem; }
-.wm-label { font-size: 0.67rem; color: var(--muted); font-family: var(--mono); }
+.wm-label { font-size:0.75rem; color: var(--muted); font-family: var(--mono); }
 .wm-value { font-size: 1.05rem; font-weight: 600; font-family: var(--mono); margin-top: 2px; color: var(--text); }
 .weekly-footer {
   display: flex; justify-content: space-between;
-  font-size: 0.68rem; color: var(--muted); font-family: var(--mono);
+  font-size:0.75rem; color: var(--muted); font-family: var(--mono);
   border-top: 1px solid var(--border); padding-top: 0.75rem; margin-top: 0.5rem;
 }
 
@@ -325,7 +357,7 @@ header {
 .filter-bar { display: flex; gap: 6px; margin-bottom: 0.875rem; flex-wrap: wrap; align-items: center; }
 .filter-btn {
   padding: 4px 12px; border-radius: 6px;
-  font-size: 0.72rem; font-family: var(--mono);
+  font-size:0.75rem; font-family: var(--mono);
   border: 1px solid var(--border); background: var(--surface);
   color: var(--muted); cursor: pointer; transition: all 0.15s;
 }
@@ -342,8 +374,8 @@ select.filter-btn:focus { outline: none; }
 .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; }
 table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
 thead th {
-  font-family: var(--mono); font-size: 0.65rem; color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.08em;
+  font-family: var(--mono); font-size:0.75rem; color: var(--muted);
+  text-transform: none; letter-spacing: 0;
   padding: 0 10px 10px; border-bottom: 1px solid var(--border);
   text-align: left; font-weight: 500;
 }
@@ -355,7 +387,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
 .td-right { text-align: right; }
 .badge-day {
   display: inline-block; padding: 2px 7px; border-radius: 4px;
-  font-size: 0.62rem; font-weight: 600;
+  font-size:0.75rem; font-weight: 600;
   background: var(--surface2); color: var(--muted); font-family: var(--mono);
 }
 
@@ -365,8 +397,8 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   border-radius: 12px; padding: 2.5rem; margin-bottom: 1.5rem; text-align: center;
 }
 .team-hero-eyebrow {
-  font-size: 0.68rem; font-family: var(--mono); letter-spacing: 0.12em;
-  color: var(--muted); text-transform: uppercase; margin-bottom: 1rem;
+  font-size:0.75rem; font-family: var(--mono); letter-spacing: 0.12em;
+  color: var(--muted); text-transform: none; margin-bottom: 1rem;
 }
 .team-hero-title {
   font-size: 1.75rem; font-weight: 700; letter-spacing: -0.04em; margin-bottom: 0.5rem; color: var(--text);
@@ -384,7 +416,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   font-size: 1.4rem; font-weight: 700; font-family: var(--mono);
   letter-spacing: -0.03em; color: var(--text);
 }
-.team-stat-label { font-size: 0.68rem; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+.team-stat-label { font-size:0.75rem; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
 
 /* Profile cards */
 .champ-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-bottom: 1.5rem; }
@@ -406,16 +438,16 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   letter-spacing: -0.02em; margin-bottom: 0.25rem;
 }
 .profile-role {
-  font-size: 0.72rem; font-family: var(--mono); color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.25rem;
+  font-size:0.75rem; font-family: var(--mono); color: var(--muted);
+  text-transform: none; letter-spacing: 0; margin-bottom: 0.25rem;
 }
 .profile-assignment {
   font-size: 0.78rem; color: var(--muted); margin-bottom: 1.25rem; font-weight: 500;
 }
 .profile-divider { height: 1px; background: var(--border); margin-bottom: 1rem; }
 .profile-duties-label {
-  font-size: 0.62rem; font-family: var(--mono); color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.75rem; text-align: left;
+  font-size:0.75rem; font-family: var(--mono); color: var(--muted);
+  text-transform: none; letter-spacing: 0; margin-bottom: 0.75rem; text-align: left;
 }
 .profile-duties { list-style: none; padding: 0; text-align: left; }
 .profile-duties li {
@@ -425,7 +457,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
 .profile-duties li:last-child { border-bottom: none; }
 .profile-duties li::before {
   content: '—'; color: var(--border2); flex-shrink: 0; margin-top: 1px;
-  font-family: var(--mono); font-size: 0.72rem;
+  font-family: var(--mono); font-size:0.75rem;
 }
 
 /* Team activities gallery */
@@ -450,14 +482,14 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
 .gallery-item-label {
   position: absolute; bottom: 0; left: 0; right: 0;
   background: rgba(0,0,0,0.5); color: #fff;
-  font-size: 0.65rem; font-family: var(--mono); padding: 4px 8px;
+  font-size:0.75rem; font-family: var(--mono); padding: 4px 8px;
 }
 
 /* Objective cards */
 .doc-section { margin-bottom: 1.75rem; }
 .doc-section-eyebrow {
-  font-size: 0.65rem; font-family: var(--mono); color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 0.875rem;
+  font-size:0.75rem; font-family: var(--mono); color: var(--muted);
+  text-transform: none; letter-spacing: 0; margin-bottom: 0.875rem;
   border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;
 }
 .doc-section-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.35rem; letter-spacing: -0.02em; color: var(--text); }
@@ -481,11 +513,11 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   width: 36px; height: 36px; border-radius: 8px;
   background: var(--surface2); border: 1px solid var(--border);
   display: flex; align-items: center; justify-content: center;
-  font-size: 0.72rem; font-weight: 700; font-family: var(--mono);
+  font-size:0.75rem; font-weight: 700; font-family: var(--mono);
   color: var(--text); margin: 0 auto 0.75rem;
 }
 .routine-title { font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--text); }
-.routine-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.5; }
+.routine-desc { font-size:0.75rem; color: var(--muted); line-height: 1.5; }
 
 .measure-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 .measure-card {
@@ -499,7 +531,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   font-size: 1rem; flex-shrink: 0;
 }
 .measure-title { font-size: 0.82rem; font-weight: 600; margin-bottom: 0.25rem; color: var(--text); }
-.measure-desc { font-size: 0.74rem; color: var(--muted); line-height: 1.55; }
+.measure-desc { font-size:0.75rem; color: var(--muted); line-height: 1.55; }
 
 /* ── POLICY TAB ── */
 .doc-hero {
@@ -507,14 +539,14 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   border-radius: 12px; padding: 2.5rem; margin-bottom: 1.5rem; text-align: center;
 }
 .doc-hero-eyebrow {
-  font-size: 0.68rem; font-family: var(--mono); letter-spacing: 0.12em;
-  color: var(--muted); text-transform: uppercase; margin-bottom: 1rem;
+  font-size:0.75rem; font-family: var(--mono); letter-spacing: 0.12em;
+  color: var(--muted); text-transform: none; margin-bottom: 1rem;
 }
 .doc-hero-title { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.04em; margin-bottom: 0.5rem; color: var(--text); }
 .doc-hero-sub { font-size: 0.88rem; color: var(--muted); max-width: 480px; margin: 0 auto 1.5rem; line-height: 1.65; }
 .doc-hero-stats { display: flex; gap: 2.5rem; justify-content: center; }
 .doc-stat-val { font-size: 1.5rem; font-weight: 700; font-family: var(--mono); letter-spacing: -0.03em; color: var(--text); }
-.doc-stat-label { font-size: 0.68rem; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+.doc-stat-label { font-size:0.75rem; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
 
 .callout-card {
   background: var(--surface); border: 1px solid var(--border);
@@ -524,7 +556,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
 .inline-stat { text-align: center; }
 .inline-stat-arrow { font-size: 1.5rem; color: var(--border2); }
 .inline-stat-val { font-size: 1.65rem; font-weight: 600; font-family: var(--mono); letter-spacing: -0.04em; color: var(--text); }
-.inline-stat-label { font-size: 0.65rem; color: var(--muted); font-family: var(--mono); }
+.inline-stat-label { font-size:0.75rem; color: var(--muted); font-family: var(--mono); }
 
 .highlight-card {
   background: var(--surface2); border: 1px solid var(--border);
@@ -532,7 +564,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
 }
 .highlight-text { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.35rem; letter-spacing: -0.01em; color: var(--text); }
 .highlight-sub { font-size: 0.78rem; color: var(--muted); }
-.highlight-source { font-size: 0.65rem; font-family: var(--mono); color: var(--border2); margin-top: 0.75rem; }
+.highlight-source { font-size:0.75rem; font-family: var(--mono); color: var(--border2); margin-top: 0.75rem; }
 
 /* ── WEEKLY REPORT TAB ── */
 .wk-controls {
@@ -541,8 +573,8 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
 }
 .wk-controls-left { display: flex; align-items: center; gap: 8px; }
 .wk-select-label {
-  font-size: 0.68rem; font-family: var(--mono); color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.08em;
+  font-size:0.75rem; font-family: var(--mono); color: var(--muted);
+  text-transform: none; letter-spacing: 0;
 }
 .wk-select { min-width: 230px; }
 .wk-quick { margin-bottom: 0; }
@@ -550,8 +582,8 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
 
 .wk-covered { margin-bottom: 1.25rem; }
 .wk-covered-label {
-  font-size: 0.68rem; font-family: var(--mono); color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.25rem;
+  font-size:0.75rem; font-family: var(--mono); color: var(--muted);
+  text-transform: none; letter-spacing: 0; margin-bottom: 0.25rem;
 }
 .wk-covered-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; color: var(--text); }
 
@@ -561,8 +593,8 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
 }
 .exec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
 .exec-eyebrow {
-  font-size: 0.65rem; font-family: var(--mono); color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.12em;
+  font-size:0.75rem; font-family: var(--mono); color: var(--muted);
+  text-transform: none; letter-spacing: 0;
 }
 .exec-status { font-size: 0.8rem; padding: 5px 14px; }
 .exec-status .dot { width: 6px; height: 6px; }
@@ -570,8 +602,8 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
 .exec-metric { border-left: 2px solid var(--border); padding-left: 1rem; }
 .exec-metric:first-child { border-left: none; padding-left: 0; }
 .exec-metric-label {
-  font-size: 0.68rem; font-family: var(--mono); color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.4rem;
+  font-size:0.75rem; font-family: var(--mono); color: var(--muted);
+  text-transform: none; letter-spacing: 0; margin-bottom: 0.4rem;
 }
 .exec-metric-val {
   font-size: 1.7rem; font-weight: 700; font-family: var(--mono);
@@ -581,28 +613,28 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
 .wk-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
 .wk-kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.25rem; }
 .wk-kpi-label {
-  font-size: 0.66rem; font-family: var(--mono); color: var(--muted);
-  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.4rem;
+  font-size:0.75rem; font-family: var(--mono); color: var(--muted);
+  text-transform: none; letter-spacing: 0; margin-bottom: 0.4rem;
 }
 .wk-kpi-val { font-size: 1.35rem; font-weight: 600; font-family: var(--mono); letter-spacing: -0.03em; color: var(--text); line-height: 1.1; }
-.wk-kpi-sub { font-size: 0.66rem; font-family: var(--mono); color: var(--muted); margin-top: 4px; }
+.wk-kpi-sub { font-size:0.75rem; font-family: var(--mono); color: var(--muted); margin-top: 4px; }
 
 .wk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; align-items: start; }
 
 .wk-trend { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.5rem; }
 .wk-trend-row { display: grid; grid-template-columns: 92px 1fr 70px; align-items: center; gap: 0.75rem; }
-.wk-trend-name { font-size: 0.72rem; font-family: var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-trend-name { font-size:0.75rem; font-family: var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wk-trend-track { height: 10px; background: var(--surface2); border-radius: 999px; overflow: hidden; }
 .wk-trend-bar { height: 100%; border-radius: 999px; background: var(--text); opacity: 0.22; transition: width 0.4s ease; }
 .wk-trend-bar.peak { opacity: 0.78; }
-.wk-trend-val { font-size: 0.74rem; font-family: var(--mono); font-weight: 600; color: var(--text); text-align: right; }
+.wk-trend-val { font-size:0.75rem; font-family: var(--mono); font-weight: 600; color: var(--text); text-align: right; }
 
 .wk-compare { display: flex; flex-direction: column; margin-top: 0.25rem; }
 .wk-compare-row { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 0; border-bottom: 1px solid var(--border); }
 .wk-compare-row:last-child { border-bottom: none; }
 .wk-compare-label-col { display: flex; flex-direction: column; gap: 0.15rem; }
 .wk-compare-label { font-size: 0.78rem; color: var(--text); }
-.wk-compare-sub { font-size: 0.68rem; color: var(--muted); }
+.wk-compare-sub { font-size:0.75rem; color: var(--muted); }
 .wk-compare-val { font-size: 0.85rem; font-family: var(--mono); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
 .wk-compare-arrow { font-size: 0.7rem; }
 .wk-empty { font-size: 0.78rem; color: var(--muted); padding: 0.5rem 0; }
@@ -773,7 +805,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
       </div>
     </div>
     <div class="header-right">
-      <span id="auth-user-label" style="font-size:0.72rem;color:var(--muted);font-family:var(--mono);"></span>
+      <span id="auth-user-label" style="font-size:0.75rem;color:var(--muted);font-family:var(--mono);"></span>
       <button class="btn" onclick="msalSignOut()" aria-label="Sign out">Sign out</button>
       <span id="fetch-status">Fetching…</span>
       <label class="dm-toggle" onclick="toggleDark()" role="switch" aria-checked="false" aria-label="Toggle dark mode" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDark();}">
@@ -799,15 +831,34 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
   <div class="tab-panel active" id="tab-dashboard">
 
     <!-- Last updated -->
-    <div id="last-updated-banner" style="display:flex;align-items:center;gap:8px;font-size:0.74rem;color:var(--muted);margin-bottom:0.85rem;font-family:var(--mono)">
+    <div id="last-updated-banner" style="display:flex;align-items:center;gap:8px;font-size:0.75rem;color:var(--muted);margin-bottom:0.85rem;font-family:var(--mono)">
       <span id="last-updated-dot" style="width:7px;height:7px;border-radius:50%;background:#9CA3AF;display:inline-block"></span>
       <span id="last-updated-text">Loading data…</span>
     </div>
 
     <!-- Data integrity warning: only shown when a reading was excluded as implausible -->
-    <div id="data-anomaly-banner" style="display:none;align-items:center;gap:8px;font-size:0.74rem;color:#ef4444;margin-bottom:0.85rem;font-family:var(--mono);background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:6px;padding:6px 10px;">
+    <div id="data-anomaly-banner" style="display:none;align-items:center;gap:8px;font-size:0.75rem;color:#ef4444;margin-bottom:0.85rem;font-family:var(--mono);background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:6px;padding:6px 10px;">
       <span style="font-size:0.9rem;">⚠</span>
       <span id="data-anomaly-text"></span>
+    </div>
+
+    <!-- Hero: this cycle so far (filled by renderProgramTracker) -->
+    <div class="cycle-hero" aria-live="polite">
+      <div><div class="cycle-hero-k">This cycle so far</div><div class="cycle-hero-v"><span id="hero-kwh">—</span><small>kWh</small></div></div>
+      <p id="hero-text">Loading…</p>
+    </div>
+    <!-- 6-Month Program Tracker -->
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="section-hd" style="margin-bottom:0.875rem">
+        <span class="section-label" id="program-range-label">Program Tracker</span>
+        <div class="program-controls">
+          <span style="font-size:0.75rem;color:var(--muted);font-family:var(--mono)">Target: 2,200 kWh / month</span>
+          <select id="program-year" class="filter-btn" onchange="programYear=+this.value; renderProgramTracker(window._allRows||[])" aria-label="Program year"></select>
+          <button id="program-toggle" class="filter-btn" onclick="programShowAll=!programShowAll; renderProgramTracker(window._allRows||[])">See all</button>
+        </div>
+      </div>
+      <div class="program-legend"><span><i style="background:#62B134"></i>Met target</span><span><i style="background:var(--text)"></i>Over target</span><span><i class="proj"></i>This cycle, projected</span></div>
+      <div class="program-chart-wrap"><svg id="program-chart" role="img" aria-label="kWh per billing cycle against the 2,200 kWh target"></svg></div>
     </div>
 
     <!-- KPI Cards -->
@@ -834,62 +885,24 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
       </div>
     </div>
 
-    <!-- Weather & Energy Impact -->
-    <div class="weather-section">
-      <div class="weather-section-label">Weather &amp; Energy Impact</div>
-      <div class="weather-grid">
-        <div class="weather-card">
-          <div class="weather-header">
-            <div>
-              <div class="weather-loc">📍 Mandaluyong City, Philippines</div>
-              <div class="weather-temp" id="w-temp">—<span class="weather-temp-unit">°C</span></div>
-              <div class="weather-condition" id="w-condition">Loading…</div>
-            </div>
-            <div class="weather-icon" id="w-icon">⏳</div>
-          </div>
-          <div class="weather-meta">
-            <div class="weather-meta-item">
-              <div class="weather-meta-label">Humidity</div>
-              <div class="weather-meta-val" id="w-humidity">—</div>
-            </div>
-            <div class="weather-meta-item">
-              <div class="weather-meta-label">Rain Probability</div>
-              <div class="weather-meta-val" id="w-rain">—</div>
-            </div>
-            <div class="weather-meta-item">
-              <div class="weather-meta-label">Feels Like</div>
-              <div class="weather-meta-val" id="w-feels">—</div>
-            </div>
-            <div class="weather-meta-item">
-              <div class="weather-meta-label">Wind</div>
-              <div class="weather-meta-val" id="w-wind">—</div>
-            </div>
-          </div>
+    <!-- Weather & Energy Impact: one line, details on demand -->
+    <div class="weather-line">
+      <span class="weather-icon" id="w-icon" aria-hidden="true">⏳</span>
+      <span class="weather-temp" id="w-temp">—<span class="weather-temp-unit">°C</span></span>
+      <span class="weather-condition" id="w-condition">Loading…</span>
+      <span class="weather-loc">Mandaluyong City</span>
+      <span class="impact-demand-badge" id="impact-badge">—</span>
+      <details class="weather-details">
+        <summary>Details</summary>
+        <div class="weather-meta">
+          <div class="weather-meta-item"><div class="weather-meta-label">Humidity</div><div class="weather-meta-val" id="w-humidity">—</div></div>
+          <div class="weather-meta-item"><div class="weather-meta-label">Rain probability</div><div class="weather-meta-val" id="w-rain">—</div></div>
+          <div class="weather-meta-item"><div class="weather-meta-label">Feels like</div><div class="weather-meta-val" id="w-feels">—</div></div>
+          <div class="weather-meta-item"><div class="weather-meta-label">Wind</div><div class="weather-meta-val" id="w-wind">—</div></div>
         </div>
-        <div class="impact-card">
-          <div class="impact-eyebrow">Energy Impact</div>
-          <div style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:0.5rem">Cooling Demand</div>
-          <div class="impact-demand-badge" id="impact-badge">—</div>
-          <div class="impact-desc" id="impact-desc">Calculating energy impact based on current outdoor temperature…</div>
-          <div class="impact-recs-label">Recommendations</div>
-          <ul class="impact-recs" id="impact-recs">
-            <li>Loading weather data…</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-
-    <!-- 6-Month Program Tracker -->
-    <div class="card" style="margin-bottom:1.25rem">
-      <div class="section-hd" style="margin-bottom:0.875rem">
-        <span class="section-label" id="program-range-label">Program Tracker</span>
-        <div class="program-controls">
-          <span style="font-size:0.68rem;color:var(--muted);font-family:var(--mono)">Target: 2,200 kWh / month</span>
-          <select id="program-year" class="filter-btn" onchange="programYear=+this.value; renderProgramTracker(window._allRows||[])" aria-label="Program year"></select>
-          <button id="program-toggle" class="filter-btn" onclick="programShowAll=!programShowAll; renderProgramTracker(window._allRows||[])">See all</button>
-        </div>
-      </div>
-      <div id="program-months" class="program-grid"></div>
+        <div class="impact-desc" id="impact-desc">Calculating energy impact based on current outdoor temperature…</div>
+        <ul class="impact-recs" id="impact-recs"><li>Loading weather data…</li></ul>
+      </details>
     </div>
 
     <!-- Target Progress -->
@@ -921,14 +934,14 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
     <!-- Weekly Tracker -->
     <div class="weekly-card">
       <div class="weekly-hd">
-        <div class="weekly-title">Weekly kWh Tracker <span style="color:var(--muted);font-size:0.72rem;font-weight:400;font-family:var(--mono)">· target 550 kWh</span></div>
+        <div class="weekly-title">Weekly kWh Tracker <span style="color:var(--muted);font-size:0.75rem;font-weight:400;font-family:var(--mono)">· target 550 kWh</span></div>
         <span class="status-pill" id="w-target-pill">—</span>
       </div>
       <div class="weekly-sub" id="weekly-range">—</div>
       <div class="weekly-metrics">
         <div><div class="wm-label">kWh this week</div><div class="wm-value" id="w-kwh">—</div></div>
-        <div><div class="wm-label">kWh remaining</div><div class="wm-value" id="w-rem">—</div></div>
-        <div><div class="wm-label">kWh/day needed</div><div class="wm-value" id="w-need">—</div></div>
+        <div><div class="wm-label">Headroom</div><div class="wm-value" id="w-rem">—</div></div>
+        <div><div class="wm-label">Headroom per workday left</div><div class="wm-value" id="w-need">—</div></div>
       </div>
       <div class="progress-bar" style="margin-bottom:0.5rem"><div class="progress-fill" id="w-bar" style="width:0%"></div></div>
       <div class="weekly-footer">
@@ -938,16 +951,11 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
     </div>
 
     <!-- Charts -->
-    <div class="grid-2">
+    <div>
       <div class="chart-card">
         <div class="chart-title">Daily kWh — Grouped by Week</div>
         <div class="chart-sub">Current week · previous weeks · daily guide 110 kWh</div>
         <div class="chart-wrap"><canvas id="kwhChart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">Monthly kWh per Billing Period</div>
-        <div class="chart-sub">Actual vs 2,200 kWh target per billing cycle</div>
-        <div class="chart-wrap"><canvas id="cumulChart"></canvas></div>
       </div>
     </div>
 
@@ -1027,10 +1035,10 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
     <!-- Combined Consumption Chart -->
     <div class="card" style="margin-bottom:1.25rem">
       <div class="section-hd"><span class="section-label">Consumption Overview</span></div>
-      <div style="display:flex;flex-wrap:wrap;gap:14px;margin:0.25rem 0 1rem;font-size:0.72rem;color:var(--muted)">
-        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#378ADD;display:inline-block"></span>Consumption (kWh)</span>
-        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:2px;background:#1D9E75;display:inline-block"></span>Present Staff</span>
-        <span style="display:inline-flex;align-items:center;gap:5px"><svg width="14" height="8" style="display:inline-block"><line x1="0" y1="4" x2="14" y2="4" stroke="#EF9F27" stroke-width="2" stroke-dasharray="3,2"/></svg>Estimated Cost (₱)</span>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;margin:0.25rem 0 1rem;font-size:0.75rem;color:var(--muted)">
+        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#62B134;display:inline-block"></span>Consumption (kWh)</span>
+        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:2px;background:#8A9085;display:inline-block"></span>Present Staff</span>
+        <span style="display:inline-flex;align-items:center;gap:5px"><svg width="14" height="8" style="display:inline-block"><line x1="0" y1="4" x2="14" y2="4" stroke="#0b0b0b" stroke-width="2" stroke-dasharray="3,2"/></svg>Estimated Cost (₱)</span>
       </div>
       <div style="position:relative;width:100%;height:280px">
         <canvas id="wk-combo-chart" role="img" aria-label="Combined chart of consumption in kWh, present staff count, and estimated cost for this period"></canvas>
@@ -1116,10 +1124,10 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
     <!-- Combined Daily Consumption Chart -->
     <div class="card" style="margin-bottom:1.25rem">
       <div class="section-hd"><span class="section-label">Daily Consumption Overview</span></div>
-      <div style="display:flex;flex-wrap:wrap;gap:14px;margin:0.25rem 0 1rem;font-size:0.72rem;color:var(--muted)">
-        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#378ADD;display:inline-block"></span>Consumption (kWh)</span>
-        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:2px;background:#1D9E75;display:inline-block"></span>Present Staff</span>
-        <span style="display:inline-flex;align-items:center;gap:5px"><svg width="14" height="8" style="display:inline-block"><line x1="0" y1="4" x2="14" y2="4" stroke="#EF9F27" stroke-width="2" stroke-dasharray="3,2"/></svg>Estimated Cost (₱)</span>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;margin:0.25rem 0 1rem;font-size:0.75rem;color:var(--muted)">
+        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#62B134;display:inline-block"></span>Consumption (kWh)</span>
+        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:10px;height:2px;background:#8A9085;display:inline-block"></span>Present Staff</span>
+        <span style="display:inline-flex;align-items:center;gap:5px"><svg width="14" height="8" style="display:inline-block"><line x1="0" y1="4" x2="14" y2="4" stroke="#0b0b0b" stroke-width="2" stroke-dasharray="3,2"/></svg>Estimated Cost (₱)</span>
       </div>
       <div style="position:relative;width:100%;height:280px">
         <canvas id="mo-combo-chart" role="img" aria-label="Combined chart of daily electricity consumption in kWh, present staff count, and estimated cost for this billing cycle"></canvas>
@@ -1360,14 +1368,14 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
         </div>
         <div class="inline-stat-arrow">→</div>
         <div style="flex:1;max-width:280px">
-          <div style="display:flex;justify-content:space-between;font-size:0.67rem;font-family:var(--mono);color:var(--muted);margin-bottom:5px">
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;font-family:var(--mono);color:var(--muted);margin-bottom:5px">
             <span>Reduction needed</span><span>29%</span>
           </div>
           <div style="display:flex;gap:3px;height:18px;border-radius:6px;overflow:hidden">
             <div style="width:70.97%;background:var(--text);opacity:0.15;border-radius:4px 0 0 4px"></div>
             <div style="width:29.03%;background:var(--status-over);opacity:0.6;border-radius:0 4px 4px 0"></div>
           </div>
-          <div style="font-size:0.65rem;font-family:var(--mono);color:var(--muted);margin-top:4px">900 kWh to cut · ₱14,859 savings at current rate</div>
+          <div style="font-size:0.75rem;font-family:var(--mono);color:var(--muted);margin-top:4px">900 kWh to cut · ₱14,859 savings at current rate</div>
         </div>
         <div class="inline-stat" style="text-align:right">
           <div class="inline-stat-label">Target Monthly Use</div>
@@ -1449,9 +1457,9 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
           <div class="kpi-sub">Keeps the office on track toward the monthly 2,200 kWh objective.</div>
         </div>
         <div style="flex:1;max-width:300px">
-          <div style="display:flex;justify-content:space-between;font-size:0.67rem;font-family:var(--mono);color:var(--muted);margin-bottom:5px"><span>Weekly target</span><span>550 kWh</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;font-family:var(--mono);color:var(--muted);margin-bottom:5px"><span>Weekly target</span><span>550 kWh</span></div>
           <div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--text);opacity:0.4"></div></div>
-          <div style="font-size:0.67rem;font-family:var(--mono);color:var(--muted);margin-top:5px">4 weeks × 550 kWh = 2,200 kWh/month</div>
+          <div style="font-size:0.75rem;font-family:var(--mono);color:var(--muted);margin-top:5px">4 weeks × 550 kWh = 2,200 kWh/month</div>
         </div>
       </div>
       <div class="highlight-card">
@@ -1468,7 +1476,7 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
       <div>
         <div style="font-size:0.95rem;font-weight:600;color:var(--text)">Access Log</div>
-        <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">Who has signed in, and when. Most recent first.</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">Who has signed in, and when. Most recent first.</div>
       </div>
       <button class="btn" onclick="loadVisitLog()">Refresh</button>
     </div>
@@ -1504,12 +1512,12 @@ tbody td { padding: 10px; font-family: var(--mono); font-size: 0.75rem; color: v
     <div style="padding:1.1rem 1.4rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:1rem">
       <div>
         <div style="font-size:0.92rem;font-weight:600;color:var(--text)">Manus PPT Prompt</div>
-        <div style="font-size:0.74rem;color:var(--muted);margin-top:3px;line-height:1.5">Copy this prompt and paste it into Manus to generate a minimalist, professional monthly report deck built from this cycle's actual figures.</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:3px;line-height:1.5">Copy this prompt and paste it into Manus to generate a minimalist, professional monthly report deck built from this cycle's actual figures.</div>
       </div>
       <button class="btn" onclick="closeManusModal()" aria-label="Close" style="flex-shrink:0">✕</button>
     </div>
     <div style="padding:1.1rem 1.4rem;overflow-y:auto;flex:1">
-      <textarea id="manus-prompt-text" readonly style="width:100%;min-height:360px;resize:vertical;font-family:var(--mono);font-size:0.72rem;line-height:1.55;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.9rem;"></textarea>
+      <textarea id="manus-prompt-text" readonly style="width:100%;min-height:360px;resize:vertical;font-family:var(--mono);font-size:0.75rem;line-height:1.55;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.9rem;"></textarea>
     </div>
     <div style="padding:0.9rem 1.4rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px">
       <button class="btn" onclick="closeManusModal()">Close</button>
@@ -1736,12 +1744,12 @@ const MO_OFFICIAL_RESULTS = {
 let MO_OFFICIAL_LIVE = {};
 
 const STATUS_SCALE = [
-  { max: 49,       key: 'safe',    color: '#22C55E', bg: 'rgba(34,197,94,0.10)',   label: 'Safe'       },
-  { max: 80,       key: 'monitor', color: '#CA8A04', bg: 'rgba(202,138,4,0.12)',   label: 'Monitor'    },
-  { max: 100,      key: 'near',    color: '#FB923C', bg: 'rgba(251,146,60,0.10)',  label: 'Near Limit' },
-  { max: Infinity, key: 'over',    color: '#EF4444', bg: 'rgba(239,68,68,0.10)',   label: 'Exceeded'   },
+  // Fed with PROJECTED % of target (pace), not % used so far.
+  { max: 90,       key: 'safe',    color: 'var(--green-ink)', bg: 'rgba(98,177,52,0.12)',   label: 'On track'        },
+  { max: 100,      key: 'near',    color: 'var(--amber-ink)', bg: 'rgba(217,119,6,0.10)',   label: 'Close to target' },
+  { max: Infinity, key: 'over',    color: 'var(--text)',      bg: 'rgba(127,127,127,0.14)', label: 'Over pace'       },
 ];
-const STATUS_BAR = { safe: '#22C55E', monitor: '#F59E0B', near: '#FB923C', over: '#EF4444' };
+const STATUS_BAR = { safe: '#62B134', monitor: '#62B134', near: '#D97706', over: 'var(--text)' };
 
 function getStatus(pct) {
   for (const s of STATUS_SCALE) if (pct <= s.max) return s;
@@ -1822,7 +1830,7 @@ function compute() {
   const daysLeftInWeek = todayDay >= 1 && todayDay <= 5 ? 5 - todayDay + 1 : 0;
   const weekNeed = daysLeftInWeek > 0 ? weekRem / daysLeftInWeek : 0;
   const weekPct  = Math.min(100, Math.round((weekKwh / WEEKLY_TARGET) * 100));
-  return { rows, allRows, totalKwh, runningBill, avgDaily, projBill, projKwh,
+  return { rows, allRows, weekRows, totalKwh, runningBill, avgDaily, projBill, projKwh,
            cyclePct, cycleElapsed, daysElapsedToday,
            weekKwh, weekRem, weekNeed, weekPct, mon, fri, daysElapsed: daysElapsedData };
 }
@@ -1853,8 +1861,6 @@ let programShowAll = false;
 
 function renderProgramTracker(rows) {
   const today = new Date(); today.setHours(0,0,0,0);
-  const container = document.getElementById('program-months');
-  if (!container) return;
   const years = [...new Set(PROGRAM_MONTHS.map(pm => pm.end.getFullYear()))];
   const yearSel = document.getElementById('program-year');
   if (yearSel) {
@@ -1872,52 +1878,66 @@ function renderProgramTracker(rows) {
   const first = shown[0], last = shown[shown.length - 1];
   const rangeEl = document.getElementById('program-range-label');
   if (rangeEl && first) rangeEl.textContent = `Program Tracker · ${first.start.toLocaleDateString('en-US',{month:'short',year:'numeric'})} – ${last.end.toLocaleDateString('en-US',{month:'short',year:'numeric'})}`;
-  container.innerHTML = shown.map(pm => {
-    const isActive = today >= pm.start && today <= pm.end;
-    const isPast   = today > pm.end;
-    const isFuture = today < pm.start;
-
-    // App-logged kWh (from KIDLAT meter readings) — kept as a small, muted
-    // secondary reference once an official figure is available.
-    const appKwh = rows.filter(r => r.dateObj >= pm.start && r.dateObj <= pm.end)
-                       .reduce((s, r) => s + r.kwh, 0);
-
-    // Official billed kWh (from the OFFICIAL RESULT sheet) — this is now the
-    // primary number for the card whenever it exists for this cycle.
+  const svg = document.getElementById('program-chart');
+  if (!svg) return;
+  // One bar per shown cycle. Closed cycles: official bill kWh first, else fallback, else app log.
+  const bars = shown.map(pm => {
+    const appKwh = rows.filter(r => r.dateObj >= pm.start && r.dateObj <= pm.end).reduce((s, r) => s + r.kwh, 0);
     const official = MO_OFFICIAL_LIVE[moKey(pm.start)] || MO_OFFICIAL_RESULTS[moKey(pm.start)] || null;
-    const usingOfficial = !!official;
-    const monthKwh = usingOfficial ? official.actualKwh
-      : (isPast && pm.historicalKwh !== null) ? pm.historicalKwh
-      : appKwh;
+    const isActive = today >= pm.start && today <= pm.end;
+    const kwh = official ? official.actualKwh : (today > pm.end && pm.historicalKwh !== null) ? pm.historicalKwh : appKwh;
+    const sy = pm.start.getFullYear(), ey = pm.end.getFullYear();
+    return { label: pm.label, year: sy === ey ? String(ey) : sy + '–' + String(ey).slice(2), kwh, appKwh, official: !!official, isActive,
+             proj: isActive ? Math.max(kwh, Math.round(window._projKwh || kwh)) : null };
+  });
+  const T = TARGET_KWH, fmtN = n => Math.round(n).toLocaleString();
+  const W = 720, H = 296, L = 46, B = 44, Tp = 18;
+  const max = Math.max(T * 1.25, ...bars.map(b => b.proj || b.kwh)) * 1.05;
+  const y = v => Tp + (H - Tp - B) * (1 - v / max), bw = (W - L) / Math.max(bars.length, 1);
+  const step = max > 3000 ? 1000 : 500;
+  let g = '';
+  for (let v = 0; v <= max; v += step) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v.toLocaleString()}</text>`;
+  g += `<text x="0" y="${Tp - 6}" font-size="11" fill="var(--muted)">kWh</text>`;
+  g += `<line x1="${L}" x2="${W}" y1="${y(T)}" y2="${y(T)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W - 4}" y="${y(T) - 6}" text-anchor="end" font-size="11" font-weight="700" fill="var(--muted)">target ${T.toLocaleString()}</text>`;
+  bars.forEach((b, i) => {
+    const x = L + i * bw + bw * 0.14, w = bw * 0.72, top = b.isActive ? b.proj : b.kwh;
+    const tip = b.isActive ? `${b.label} ${b.year}: ${fmtN(b.kwh)} kWh so far, projected ${fmtN(b.proj)}`
+      : `${b.label} ${b.year}: ${fmtN(b.kwh)} kWh (${b.official ? 'official bill' : 'app log'})${b.kwh > T ? ', over by ' + fmtN(b.kwh - T) : ', met target'}${b.official && b.appKwh ? ' · app log ' + fmtN(b.appKwh) : ''}`;
+    if (b.isActive) {
+      const fill = b.proj > T ? 'var(--text)' : '#62B134';
+      g += `<rect x="${x}" y="${y(b.kwh)}" width="${w}" height="${y(0) - y(b.kwh)}" fill="${fill}" rx="4"><title>${tip}</title></rect><rect x="${x + 1}" y="${y(b.proj)}" width="${w - 2}" height="${y(0) - y(b.proj)}" fill="none" stroke="${fill}" stroke-width="2" stroke-dasharray="5 4" rx="4"/>`;
+    } else if (b.kwh > 0) {
+      g += `<rect x="${x}" y="${y(b.kwh)}" width="${w}" height="${y(0) - y(b.kwh)}" fill="${b.kwh > T ? 'var(--text)' : '#62B134'}" rx="4"><title>${tip}</title></rect>`;
+    }
+    if (top > 0) g += `<text x="${x + w / 2}" y="${y(top) - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">${b.isActive ? '~' : ''}${fmtN(top)}</text>`;
+    g += `<text x="${x + w / 2}" y="${H - 24}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--muted)">${b.label}</text><text x="${x + w / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${b.year}</text>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+  svg.setAttribute('aria-label', 'kWh per billing cycle against the ' + T.toLocaleString() + ' kWh target: ' + bars.map(b => b.label + ' ' + b.year + ' ' + fmtN(b.isActive ? b.proj : b.kwh) + (b.isActive ? ' projected' : '')).join(', '));
 
-    const hasData = monthKwh > 0;
-    const pct     = Math.round((monthKwh / TARGET_KWH) * 100);
-    const status  = hasData ? getStatus(pct) : null;
-    const barColor = isFuture ? 'var(--border2)' : hasData ? STATUS_BAR[status.key] : 'var(--border2)';
-    const kwhLabel = hasData ? monthKwh.toLocaleString() + ' kWh' : '—';
-    let statusText = isFuture ? 'upcoming' : !hasData ? '—'
-      : status.key === 'over' ? '+' + (monthKwh - TARGET_KWH).toLocaleString() + ' over'
-      : isPast ? status.label + ' ✓' : pct + '% · ' + status.label;
-    let statusColor = (isFuture || !hasData) ? 'var(--muted)' : status.color;
-    const cls = isActive ? 'month-cell active-month' : isPast && hasData ? 'month-cell done-month' : 'month-cell future-month';
-
-    // Small muted line under the number:
-    // - if official is showing: the app's own logged reading, for reference
-    // - if app-logged is showing instead (no official yet): a note saying so
-    const appSubLabel = usingOfficial
-      ? (appKwh > 0 ? `<div style="font-size:0.6rem;color:var(--muted);opacity:0.65;margin-top:3px;">app log: ${appKwh.toLocaleString()} kWh</div>` : '')
-      : (hasData ? `<div style="font-size:0.6rem;color:var(--muted);opacity:0.65;margin-top:3px;">not yet official</div>` : '');
-
-    return `
-      <div class="${cls}">
-        <div class="month-name">${pm.label}</div>
-        <div class="month-kwh">${kwhLabel}</div>
-        <div class="month-pct-label">${hasData ? pct + '% of 2,200' : 'no data'}</div>
-        <div class="month-bar-wrap"><div class="month-bar-fill" style="width:${Math.min(100,pct)}%;background:${barColor}"></div></div>
-        <div class="month-status" style="color:${statusColor}">${statusText}</div>
-        ${appSubLabel}
-      </div>`;
-  }).join('');
+  // Hero: always the cycle that contains today, whatever range the chart shows.
+  const cur = PROGRAM_MONTHS[PROGRAM_MONTHS.length - 1];
+  const curKwh = rows.filter(r => r.dateObj >= cur.start && r.dateObj <= cur.end).reduce((s, r) => s + r.kwh, 0);
+  const proj = Math.max(curKwh, Math.round(window._projKwh || curKwh));
+  const closed = PROGRAM_MONTHS.slice(0, -1).map(pm => {
+    const o = MO_OFFICIAL_LIVE[moKey(pm.start)] || MO_OFFICIAL_RESULTS[moKey(pm.start)];
+    return { label: pm.label + ' ' + pm.end.getFullYear(), kwh: o ? o.actualKwh : pm.historicalKwh };
+  }).filter(c => c.kwh);
+  const prev = closed[closed.length - 1];
+  const heroKwh = document.getElementById('hero-kwh'), heroText = document.getElementById('hero-text');
+  if (heroKwh) heroKwh.textContent = fmtN(curKwh);
+  if (heroText) {
+    const diffT = Math.round(Math.abs(T - proj) / T * 100);
+    let t = proj <= T ? `On pace for <b>${fmtN(proj)} kWh</b>, <b>${diffT}% under</b> the ${T.toLocaleString()} kWh target.`
+                      : `On pace for <b>${fmtN(proj)} kWh</b>, ${diffT}% over the ${T.toLocaleString()} kWh target.`;
+    if (prev) {
+      const d = Math.round((proj - prev.kwh) / prev.kwh * 100);
+      t += ` That is ${Math.abs(d)}% ${d <= 0 ? 'below' : 'above'} ${prev.label} (${fmtN(prev.kwh)} kWh, official bill).`;
+    }
+    if (closed.length && proj < Math.min(...closed.map(c => c.kwh))) t += ' Lowest cycle since the program started.';
+    heroText.innerHTML = t;
+  }
 }
 
 let filterDays = 0;
@@ -1999,11 +2019,11 @@ function renderTable(displayRows, periodRows) {
 function getChartColors() {
   const dark = document.documentElement.classList.contains('dark');
   return {
-    current:  dark ? '#F3F4F6' : '#111111',
-    previous: dark ? '#4B5563' : '#D1D5DB',
-    target:   dark ? '#6B7280' : '#9CA3AF',
+    current:  dark ? '#F3F4F1' : '#0b0b0b',
+    previous: dark ? '#3A3D38' : '#C9CDC4',
+    target:   dark ? '#A3A89E' : '#5B6157',
     grid:     dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
-    tick:     dark ? '#9CA3AF' : '#6B7280',
+    tick:     dark ? '#A3A89E' : '#5B6157',
   };
 }
 
@@ -2025,7 +2045,7 @@ function renderCharts(rows) {
   sortedWeeks.forEach((wk, wi) => {
     if (wi > 0) { rollingLabels.push(''); rollingData.push(null); rollingColors.push('transparent'); }
     const isCurrent = wk.mon.getTime() === curMon2.getTime();
-    const barColor  = isCurrent ? c.current : c.previous;
+    const barColor  = isCurrent ? '#62B134' : c.previous;
     const fri = getFriday(wk.mon);
     const wLabel = fmtShort(wk.mon) + '–' + fmtShort(fri);
     wk.days.sort((a,b) => (a.dateObj||parseDate(a.date)) - (b.dateObj||parseDate(b.date)));
@@ -2042,8 +2062,8 @@ function renderCharts(rows) {
     responsive: true, maintainAspectRatio: false,
     plugins: { legend: { display: false } },
     scales: {
-      x: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 9 } } },
-      y: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 10 } }, min: 0 }
+      x: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 11 } } },
+      y: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 11 } }, min: 0 }
     }
   };
   if (kwhInst) kwhInst.destroy();
@@ -2068,10 +2088,10 @@ function renderCharts(rows) {
         }}
       },
       scales: {
-        x: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 9 }, maxRotation: 45, autoSkip: false,
+        x: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 11 }, maxRotation: 45, autoSkip: false,
           callback: function(val, idx) { return rollingLabels[idx] === '' ? '' : rollingLabels[idx]; }
         }},
-        y: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 10 } }, min: 0 }
+        y: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 11 } }, min: 0 }
       }
     }
   });
@@ -2092,6 +2112,7 @@ function renderCharts(rows) {
     }
   });
   if (cumulInst) cumulInst.destroy();
+  if (!document.getElementById('cumulChart')) return; // card removed: Program Tracker chart shows the same cycles
   cumulInst = new Chart(document.getElementById('cumulChart'), {
     type: 'bar',
     data: {
@@ -2103,7 +2124,7 @@ function renderCharts(rows) {
           backgroundColor: periodActual.map(v => {
             if (v === null) return c.previous;
             const pct = Math.round((v / TARGET_KWH) * 100);
-            return pct > 100 ? '#EF4444' : c.current;
+            return pct > 100 ? c.current : '#62B134';
           }),
           borderRadius: 4, borderSkipped: false,
         },
@@ -2126,7 +2147,7 @@ function renderCharts(rows) {
       },
       scales: {
         x: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 11 } } },
-        y: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 10 } }, min: 0,
+        y: { grid: { color: c.grid }, ticks: { color: c.tick, font: { size: 11 } }, min: 0,
           suggestedMax: Math.max(...periodActual.filter(v => v !== null), TARGET_KWH) * 1.15
         }
       }
@@ -2141,7 +2162,7 @@ function updateChartColors() {
 }
 
 function render() {
-  const { rows, allRows, totalKwh, runningBill, avgDaily, projBill, projKwh,
+  const { rows, allRows, weekRows, totalKwh, runningBill, avgDaily, projBill, projKwh,
           cyclePct, cycleElapsed, daysElapsedToday,
           weekKwh, weekRem, weekNeed, weekPct, mon, fri } = compute();
   window._rows = rows;
@@ -2165,24 +2186,25 @@ function render() {
   document.getElementById('header-cycle').textContent =
     `Billing cycle ${fmtShort(BILLING_START)} – ${fmtShort(BILLING_END)}, ${BILLING_END.getFullYear()}`;
 
+  window._projKwh = projKwh;
   renderProgramTracker(allRows);
 
   const kwhPct = Math.round((totalKwh / TARGET_KWH) * 100);
   const kwhRem = TARGET_KWH - totalKwh;
   document.getElementById('kwh-target-pct').textContent = kwhPct + '%';
   document.getElementById('kwh-target-bar').style.width = Math.min(100, kwhPct) + '%';
-  applyStatusColor(kwhPct, { textEl: 'kwh-target-pct', barEl: 'kwh-target-bar', pillEl: 'kwh-target-pill' });
+  applyStatusColor(Math.round(projKwh / TARGET_KWH * 100), { textEl: 'kwh-target-pct', barEl: 'kwh-target-bar', pillEl: 'kwh-target-pill' });
   document.getElementById('kwh-target-sub').textContent = kwhRem > 0
-    ? `${kwhRem.toLocaleString()} kWh remaining to target`
+    ? `${kwhRem.toLocaleString()} kWh headroom to target`
     : `${Math.abs(kwhRem).toLocaleString()} kWh OVER target`;
 
   const billPct = Math.round((runningBill / TARGET_BILL) * 100);
   const billRem = TARGET_BILL - runningBill;
   document.getElementById('bill-target-pct').textContent = billPct + '%';
   document.getElementById('bill-target-bar').style.width = Math.min(100, billPct) + '%';
-  applyStatusColor(billPct, { textEl: 'bill-target-pct', barEl: 'bill-target-bar', pillEl: 'bill-target-pill' });
+  applyStatusColor(Math.round(projBill / TARGET_BILL * 100), { textEl: 'bill-target-pct', barEl: 'bill-target-bar', pillEl: 'bill-target-pill' });
   document.getElementById('bill-target-sub').textContent = billRem > 0
-    ? `${fmtPeso(billRem)} remaining to ₱40K target`
+    ? `${fmtPeso(billRem)} headroom to ₱40K target`
     : `${fmtPeso(Math.abs(billRem))} OVER ₱40K target`;
 
   document.getElementById('weekly-range').textContent = `Week of ${fmtShort(mon)} – ${fmtShort(fri)}`;
@@ -2190,8 +2212,10 @@ function render() {
   document.getElementById('w-rem').textContent = weekRem + ' kWh';
   document.getElementById('w-need').textContent = weekNeed > 0 ? fmt(weekNeed,1) + ' kWh' : '—';
   document.getElementById('w-bar').style.width = Math.min(100, weekPct) + '%';
-  applyStatusColor(weekPct, { textEl: 'w-kwh', barEl: 'w-bar', pillEl: 'w-target-pill' });
-  document.getElementById('w-pct').style.color = getStatus(weekPct).color;
+  // Week pace: average per reading so far x 5 workdays.
+  const weekPacePct = weekRows.length ? Math.round(weekKwh / weekRows.length * 5 / WEEKLY_TARGET * 100) : 0;
+  applyStatusColor(weekPacePct, { textEl: 'w-kwh', barEl: 'w-bar', pillEl: 'w-target-pill' });
+  document.getElementById('w-pct').style.color = getStatus(weekPacePct).color;
   document.getElementById('w-pct').textContent = `${weekPct}% of ${WEEKLY_TARGET} kWh`;
 
   populateMonthFilter(allRows);
@@ -2400,16 +2424,14 @@ function wkRangeLong(a, b) {
 
 // Weekly status mapping → reuses existing color keys (safe/monitor/near/over)
 function wkStatus(pct) {
-  if (pct <= 70)  return { label:'SAFE',       key:'safe' };
-  if (pct <= 95)  return { label:'ON TRACK',   key:'monitor' };
-  if (pct <= 100) return { label:'NEAR LIMIT', key:'near' };
-  return { label:'EXCEEDED', key:'over' };
+  if (pct <= 95)  return { label:'Under target',    key:'safe' };
+  if (pct <= 100) return { label:'Close to target', key:'near' };
+  return { label:'Over target', key:'over' };
 }
 function wkProjStatus(pct) {
-  if (pct <= 90)  return { label:'SAFE',       key:'safe' };
-  if (pct <= 100) return { label:'ON TRACK',   key:'monitor' };
-  if (pct <= 105) return { label:'NEAR LIMIT', key:'near' };
-  return { label:'EXCEEDED', key:'over' };
+  if (pct <= 90)  return { label:'On track',        key:'safe' };
+  if (pct <= 100) return { label:'Close to target', key:'near' };
+  return { label:'Over pace', key:'over' };
 }
 
 // Group DATA into Mon–Fri weeks (most recent first)
@@ -2656,7 +2678,7 @@ function renderWeeklyReport() {
     { label:'Present Staff',        val: r.staff > 0 ? fmt(r.staff,0) : '—', sub:'total across period' },
     { label:'Cost Per Employee',    val: r.costPerEmp != null ? fmtPeso(r.costPerEmp) : '—', sub:'cost ÷ present staff' },
     { label:'kWh Per Employee',     val: r.kwhPerEmp != null ? fmt(r.kwhPerEmp,2) + ' kWh' : '—', sub:'kWh ÷ present staff' },
-    { label:'Savings vs Target',    val: (r.savings >= 0 ? fmtPeso(r.savings) + ' Saved' : fmtPeso(Math.abs(r.savings)) + ' Over'),
+    { label:'Cost vs target',    val: (r.savings >= 0 ? fmtPeso(r.savings) + ' under target' : fmtPeso(Math.abs(r.savings)) + ' over target'),
       color: r.savings >= 0 ? STATUS_BAR.safe : STATUS_BAR.over },
   ];
   document.getElementById('wk-kpis').innerHTML = kpis.map(k => `
@@ -2741,7 +2763,7 @@ function wkRenderPrintReport(r) {
     ['Present Staff',      r.staff > 0 ? fmt(r.staff,0) : '—', null],
     ['Cost Per Employee',  r.costPerEmp != null ? fmtPeso(r.costPerEmp) : '—', null],
     ['kWh Per Employee',   r.kwhPerEmp  != null ? fmt(r.kwhPerEmp,2) + ' kWh' : '—', null],
-    ['Savings vs Target',  r.savings >= 0 ? fmtPeso(r.savings) + ' Saved' : fmtPeso(Math.abs(r.savings)) + ' Over', saveColor],
+    ['Cost vs target',  r.savings >= 0 ? fmtPeso(r.savings) + ' under target' : fmtPeso(Math.abs(r.savings)) + ' over target', saveColor],
   ];
   el.innerHTML = `
     <div class="pr-head">
@@ -2901,16 +2923,14 @@ function moBuildCycles() {
 
 // Monthly status mapping → reuses existing color keys (safe/monitor/near/over)
 function moStatus(pct) {
-  if (pct <= 70)  return { label:'SAFE',       key:'safe' };
-  if (pct <= 95)  return { label:'ON TRACK',   key:'monitor' };
-  if (pct <= 100) return { label:'NEAR LIMIT', key:'near' };
-  return { label:'EXCEEDED', key:'over' };
+  if (pct <= 95)  return { label:'Under target',    key:'safe' };
+  if (pct <= 100) return { label:'Close to target', key:'near' };
+  return { label:'Over target', key:'over' };
 }
 function moProjStatus(pct) {
-  if (pct <= 90)  return { label:'SAFE',       key:'safe' };
-  if (pct <= 100) return { label:'ON TRACK',   key:'monitor' };
-  if (pct <= 105) return { label:'NEAR LIMIT', key:'near' };
-  return { label:'EXCEEDED', key:'over' };
+  if (pct <= 90)  return { label:'On track',        key:'safe' };
+  if (pct <= 100) return { label:'Close to target', key:'near' };
+  return { label:'Over pace', key:'over' };
 }
 
 function moBuildCycleReport(c, prev) {
@@ -3074,7 +3094,7 @@ function renderComboChart(key, segments) {
     const costData = segments.map(s => s.hasData === false ? null : s.cost);
     const presentKwh = kwhData.filter(v => v != null);
     const avgKwh = presentKwh.reduce((a,b) => a+b, 0) / (presentKwh.length || 1);
-    const barColors = kwhData.map(v => v == null ? 'transparent' : v > avgKwh ? 'rgba(55,138,221,0.85)' : 'rgba(55,138,221,0.45)');
+    const barColors = kwhData.map(v => v == null ? 'transparent' : v > avgKwh ? 'rgba(98,177,52,0.95)' : 'rgba(98,177,52,0.45)');
 
     COMBO_CHART_INSTANCES[key] = new Chart(canvas, {
     data: {
@@ -3093,8 +3113,8 @@ function renderComboChart(key, segments) {
           type: 'line',
           label: 'Present Staff',
           data: staffData,
-          borderColor: '#1D9E75',
-          backgroundColor: '#1D9E75',
+          borderColor: '#8A9085',
+          backgroundColor: '#8A9085',
           pointRadius: 2,
           borderWidth: 2,
           tension: 0.25,
@@ -3106,8 +3126,8 @@ function renderComboChart(key, segments) {
           type: 'line',
           label: 'Estimated Cost (₱)',
           data: costData,
-          borderColor: '#EF9F27',
-          backgroundColor: '#EF9F27',
+          borderColor: '#0b0b0b',
+          backgroundColor: '#0b0b0b',
           borderDash: [4,3],
           pointRadius: 0,
           borderWidth: 2,
@@ -3139,21 +3159,21 @@ function renderComboChart(key, segments) {
       scales: {
         x: {
           grid: { color: c.grid },
-          ticks: { color: c.tick, font: { size: 9 }, maxRotation: 45, autoSkip: labels.length > 20 },
+          ticks: { color: c.tick, font: { size: 11 }, maxRotation: 45, autoSkip: labels.length > 20 },
         },
         y: {
           position: 'left',
           grid: { color: c.grid },
-          ticks: { color: c.tick, font: { size: 10 }, callback: v => fmt(v,0) },
+          ticks: { color: c.tick, font: { size: 11 }, callback: v => fmt(v,0) },
           min: 0,
-          title: { display: true, text: 'kWh', color: c.tick, font: { size: 10 } },
+          title: { display: true, text: 'kWh', color: c.tick, font: { size: 11 } },
         },
         y1: {
           position: 'right',
           grid: { display: false },
-          ticks: { color: c.tick, font: { size: 10 }, callback: v => fmt(v,0) },
+          ticks: { color: c.tick, font: { size: 11 }, callback: v => fmt(v,0) },
           min: 0,
-          title: { display: true, text: 'Staff', color: c.tick, font: { size: 10 } },
+          title: { display: true, text: 'Staff', color: c.tick, font: { size: 11 } },
         },
         y2: {
           display: false,
@@ -3227,7 +3247,7 @@ function renderMonthlyReport() {
     { label:'Present Staff',        val: r.staff > 0 ? fmt(r.staff,0) : '—', sub:'total across cycle' },
     { label:'Cost Per Employee',    val: r.costPerEmp != null ? fmtPeso(r.costPerEmp) : '—', sub:'cost ÷ present staff' },
     { label:'kWh Per Employee',     val: r.kwhPerEmp != null ? fmt(r.kwhPerEmp,2) + ' kWh' : '—', sub:'kWh ÷ present staff' },
-    { label:'Savings vs Target',    val: (r.savings >= 0 ? fmtPeso(r.savings) + ' Saved' : fmtPeso(Math.abs(r.savings)) + ' Over'),
+    { label:'Cost vs target',    val: (r.savings >= 0 ? fmtPeso(r.savings) + ' under target' : fmtPeso(Math.abs(r.savings)) + ' over target'),
       color: r.savings >= 0 ? STATUS_BAR.safe : STATUS_BAR.over },
   ];
   document.getElementById('mo-kpis').innerHTML = kpis.map(k => `
@@ -3361,7 +3381,7 @@ function moRenderPrintReport(r) {
     ['Present Staff',      r.staff > 0 ? fmt(r.staff,0) : '—', null],
     ['Cost Per Employee',  r.costPerEmp != null ? fmtPeso(r.costPerEmp) : '—', null],
     ['kWh Per Employee',   r.kwhPerEmp  != null ? fmt(r.kwhPerEmp,2) + ' kWh' : '—', null],
-    ['Savings vs Target',  r.savings >= 0 ? fmtPeso(r.savings) + ' Saved' : fmtPeso(Math.abs(r.savings)) + ' Over', saveColor],
+    ['Cost vs target',  r.savings >= 0 ? fmtPeso(r.savings) + ' under target' : fmtPeso(Math.abs(r.savings)) + ' over target', saveColor],
   ];
   let cmpRows = '';
   if (r.prev) {
